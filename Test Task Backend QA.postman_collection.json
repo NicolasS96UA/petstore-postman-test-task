@@ -1,0 +1,433 @@
+{
+	"info": {
+		"_postman_id": "e9372007-713c-45cd-bb19-96900a1a9fca",
+		"name": "Test Task Backend QA",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "20877083"
+	},
+	"item": [
+		{
+			"name": "Create User",
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [
+							"// Генеруємо всі поля користувача\r",
+							"const id         = pm.variables.replaceIn(\"{{$randomInt}}\");\r",
+							"const name       = \"user_\" + pm.variables.replaceIn(\"{{$timestamp}}\");\r",
+							"const firstName  = pm.variables.replaceIn(\"{{$randomFirstName}}\");\r",
+							"const lastName   = pm.variables.replaceIn(\"{{$randomLastName}}\");\r",
+							"const email      = pm.variables.replaceIn(\"{{$randomEmail}}\");\r",
+							"const password   = \"pass_\" + pm.variables.replaceIn(\"{{$randomInt}}\");\r",
+							"const phone      = pm.variables.replaceIn(\"{{$randomPhoneNumber}}\");\r",
+							"const userStatus = 0; // можна теж зробити випадковим, але цього достатньо\r",
+							"\r",
+							"// Зберігаємо у collection variables\r",
+							"pm.collectionVariables.set(\"testUserId\", id);\r",
+							"pm.collectionVariables.set(\"testUserName\", name);\r",
+							"pm.collectionVariables.set(\"testFirstName\", firstName);\r",
+							"pm.collectionVariables.set(\"testLastName\", lastName);\r",
+							"pm.collectionVariables.set(\"testEmail\", email);\r",
+							"pm.collectionVariables.set(\"testPassword\", password);\r",
+							"pm.collectionVariables.set(\"testPhone\", phone);\r",
+							"pm.collectionVariables.set(\"testUserStatus\", userStatus);\r",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// 1. Статус-код 200\r",
+							"pm.test(\"POST: status code is 200\", function () {\r",
+							"    pm.response.to.have.status(200);\r",
+							"});\r",
+							"\r",
+							"// 2. У відповіді є поле code = 200\r",
+							"pm.test(\"POST: response code is 200\", function () {\r",
+							"    const json = pm.response.json();\r",
+							"    pm.expect(json.code).to.eql(200);\r",
+							"});\r",
+							"\r",
+							"// 3. Переконуємось, що змінні юзера встановлені (з Pre-request)\r",
+							"pm.test(\"POST: collection variables for user are set\", function () {\r",
+							"    pm.expect(pm.collectionVariables.get(\"testUserId\")).to.exist;\r",
+							"    pm.expect(pm.collectionVariables.get(\"testUserName\")).to.exist;\r",
+							"});\r",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "accept",
+						"value": "application/json"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "[\r\n  {\r\n    \"id\": {{testUserId}},\r\n    \"username\": \"{{testUserName}}\",\r\n    \"firstName\": \"{{testFirstName}}\",\r\n    \"lastName\": \"{{testLastName}}\",\r\n    \"email\": \"{{testEmail}}\",\r\n    \"password\": \"{{testPassword}}\",\r\n    \"phone\": \"{{testPhone}}\",\r\n    \"userStatus\": {{testUserStatus}}\r\n  }\r\n]\r\n",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://petstore.swagger.io/v2/user/createWithList",
+					"protocol": "https",
+					"host": [
+						"petstore",
+						"swagger",
+						"io"
+					],
+					"path": [
+						"v2",
+						"user",
+						"createWithList"
+					]
+				},
+				"description": "Generated from cURL: curl -X 'POST' \\\r\n  'https://petstore.swagger.io/v2/user/createWithList' \\\r\n  -H 'accept: application/json' \\\r\n  -H 'Content-Type: application/json' \\\r\n  -d '[\r\n  {\r\n    \"id\": 1111,\r\n    \"username\": \"TEST\",\r\n    \"firstName\": \"First\",\r\n    \"lastName\": \"Last\",\r\n    \"email\": \"test@gmail.com\",\r\n    \"password\": \"TEST\",\r\n    \"phone\": \"1234567890\",\r\n    \"userStatus\": 0\r\n  }\r\n]'"
+			},
+			"response": []
+		},
+		{
+			"name": "GET",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"const json = pm.response.json();\r",
+							"\r",
+							"// 1. Статус-код 200\r",
+							"pm.test(\"GET (after create): status code is 200\", function () {\r",
+							"    pm.response.to.have.status(200);\r",
+							"});\r",
+							"\r",
+							"// 2. username збігається з тим, що згенерували\r",
+							"pm.test(\"GET (after create): username matches\", function () {\r",
+							"    const expectedUsername = pm.collectionVariables.get(\"testUserName\");\r",
+							"    pm.expect(json.username).to.eql(expectedUsername);\r",
+							"});\r",
+							"\r",
+							"// 3. id збігається з тим, що згенерували\r",
+							"pm.test(\"GET (after create): id matches\", function () {\r",
+							"    const expectedId = Number(pm.collectionVariables.get(\"testUserId\"));\r",
+							"    pm.expect(json.id).to.eql(expectedId);\r",
+							"});\r",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "accept",
+						"value": "application/json"
+					}
+				],
+				"url": {
+					"raw": "https://petstore.swagger.io/v2/user/{{testUserName}}",
+					"protocol": "https",
+					"host": [
+						"petstore",
+						"swagger",
+						"io"
+					],
+					"path": [
+						"v2",
+						"user",
+						"{{testUserName}}"
+					]
+				},
+				"description": "Generated from cURL: curl -X 'GET' \\\r\n  'https://petstore.swagger.io/v2/user/TEST' \\\r\n  -H 'accept: application/json'"
+			},
+			"response": []
+		},
+		{
+			"name": "PUT",
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [
+							"// Генеруємо НОВІ значення для всіх змінюваних полів\r",
+							"const updatedFirstName  = pm.variables.replaceIn(\"{{$randomFirstName}}\");\r",
+							"const updatedLastName   = pm.variables.replaceIn(\"{{$randomLastName}}\");\r",
+							"const updatedEmail      = pm.variables.replaceIn(\"{{$randomEmail}}\");\r",
+							"const updatedPassword   = \"newPass_\" + pm.variables.replaceIn(\"{{$randomInt}}\");\r",
+							"const updatedPhone      = pm.variables.replaceIn(\"{{$randomPhoneNumber}}\");\r",
+							"const updatedUserStatus = 1; // інший статус, щоб відрізнявся\r",
+							"\r",
+							"// Перезаписуємо ті ж самі collection variables\r",
+							"pm.collectionVariables.set(\"testFirstName\", updatedFirstName);\r",
+							"pm.collectionVariables.set(\"testLastName\", updatedLastName);\r",
+							"pm.collectionVariables.set(\"testEmail\", updatedEmail);\r",
+							"pm.collectionVariables.set(\"testPassword\", updatedPassword);\r",
+							"pm.collectionVariables.set(\"testPhone\", updatedPhone);\r",
+							"pm.collectionVariables.set(\"testUserStatus\", updatedUserStatus);"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// 1. Статус-код 200\r",
+							"pm.test(\"PUT: status code is 200\", function () {\r",
+							"    pm.response.to.have.status(200);\r",
+							"});\r",
+							"\r",
+							"// 2. У відповіді code = 200\r",
+							"pm.test(\"PUT: response code is 200\", function () {\r",
+							"    const json = pm.response.json();\r",
+							"    pm.expect(json.code).to.eql(200);\r",
+							"});\r",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "PUT",
+				"header": [
+					{
+						"key": "accept",
+						"value": "application/json"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"id\": {{testUserId}},\r\n  \"username\": \"{{testUserName}}\",\r\n  \"firstName\": \"{{testFirstName}}\",\r\n  \"lastName\": \"{{testLastName}}\",\r\n  \"email\": \"{{testEmail}}\",\r\n  \"password\": \"{{testPassword}}\",\r\n  \"phone\": \"{{testPhone}}\",\r\n  \"userStatus\": {{testUserStatus}}\r\n}\r\n",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://petstore.swagger.io/v2/user/{{testUserName}}",
+					"protocol": "https",
+					"host": [
+						"petstore",
+						"swagger",
+						"io"
+					],
+					"path": [
+						"v2",
+						"user",
+						"{{testUserName}}"
+					]
+				},
+				"description": "Generated from cURL: curl -X 'PUT' \\\r\n  'https://petstore.swagger.io/v2/user/TEST' \\\r\n  -H 'accept: application/json' \\\r\n  -H 'Content-Type: application/json' \\\r\n  -d '{\r\n  \"id\": 1111,\r\n  \"username\": \"AFTER\",\r\n  \"firstName\": \"After\",\r\n  \"lastName\": \"After\",\r\n  \"email\": \"after@test.com\",\r\n  \"password\": \"987\",\r\n  \"phone\": \"999\",\r\n  \"userStatus\": 0\r\n}'"
+			},
+			"response": []
+		},
+		{
+			"name": "Get after update",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"const json = pm.response.json();\r",
+							"\r",
+							"// 1. Статус-код 200\r",
+							"pm.test(\"GET (after update): status code is 200\", function () {\r",
+							"    pm.response.to.have.status(200);\r",
+							"});\r",
+							"\r",
+							"// 2. username той самий\r",
+							"pm.test(\"GET (after update): username matches\", function () {\r",
+							"    const expectedUsername = pm.collectionVariables.get(\"testUserName\");\r",
+							"    pm.expect(json.username).to.eql(expectedUsername);\r",
+							"});\r",
+							"\r",
+							"// 3. firstName / email / phone збігаються з ОНОВЛЕНИМИ значеннями\r",
+							"pm.test(\"GET (after update): fields match updated values\", function () {\r",
+							"    const expectedFirstName = pm.collectionVariables.get(\"testFirstName\");\r",
+							"    const expectedLastName  = pm.collectionVariables.get(\"testLastName\");\r",
+							"    const expectedEmail     = pm.collectionVariables.get(\"testEmail\");\r",
+							"    const expectedPhone     = pm.collectionVariables.get(\"testPhone\");\r",
+							"\r",
+							"    pm.expect(json.firstName).to.eql(expectedFirstName);\r",
+							"    pm.expect(json.lastName).to.eql(expectedLastName);\r",
+							"    pm.expect(json.email).to.eql(expectedEmail);\r",
+							"    pm.expect(json.phone).to.eql(expectedPhone);\r",
+							"});\r",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "accept",
+						"value": "application/json"
+					}
+				],
+				"url": {
+					"raw": "https://petstore.swagger.io/v2/user/{{testUserName}}",
+					"protocol": "https",
+					"host": [
+						"petstore",
+						"swagger",
+						"io"
+					],
+					"path": [
+						"v2",
+						"user",
+						"{{testUserName}}"
+					]
+				},
+				"description": "Generated from cURL: curl -X 'GET' \\\r\n  'https://petstore.swagger.io/v2/user/TEST' \\\r\n  -H 'accept: application/json'"
+			},
+			"response": []
+		},
+		{
+			"name": "DELETE",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// 1. Статус-код 200\r",
+							"pm.test(\"DELETE: status code is 200\", function () {\r",
+							"    pm.response.to.have.status(200);\r",
+							"});\r",
+							"\r",
+							"// 2. У відповіді code = 200\r",
+							"pm.test(\"DELETE: response code is 200\", function () {\r",
+							"    const json = pm.response.json();\r",
+							"    pm.expect(json.code).to.eql(200);\r",
+							"});\r",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "DELETE",
+				"header": [
+					{
+						"key": "accept",
+						"value": "application/json"
+					}
+				],
+				"url": {
+					"raw": "https://petstore.swagger.io/v2/user/{{testUserName}}",
+					"protocol": "https",
+					"host": [
+						"petstore",
+						"swagger",
+						"io"
+					],
+					"path": [
+						"v2",
+						"user",
+						"{{testUserName}}"
+					]
+				},
+				"description": "Generated from cURL: curl -X 'DELETE' \\\r\n  'https://petstore.swagger.io/v2/user/AFTER' \\\r\n  -H 'accept: application/json'"
+			},
+			"response": []
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"packages": {},
+				"requests": {},
+				"exec": [
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"packages": {},
+				"requests": {},
+				"exec": [
+					""
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "testUserId",
+			"value": ""
+		},
+		{
+			"key": "testUserName",
+			"value": ""
+		},
+		{
+			"key": "testFirstName",
+			"value": ""
+		},
+		{
+			"key": "testLastName",
+			"value": ""
+		},
+		{
+			"key": "testEmail",
+			"value": ""
+		},
+		{
+			"key": "testPassword",
+			"value": ""
+		},
+		{
+			"key": "testPhone",
+			"value": ""
+		},
+		{
+			"key": "testUserStatus",
+			"value": ""
+		}
+	]
+}
